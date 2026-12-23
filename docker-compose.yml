@@ -1,0 +1,27 @@
+# app.js MongoDB se mongodb://localhost:27017/majorProject par connect karta hai (hardcoded),
+# isliye app mongo service ke network namespace share karta hai — bina code change ke localhost kaam karega.
+# Port mapping isliye mongo service par hai.
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "8080:8080"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build: .
+    network_mode: "service:mongo"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+volumes:
+  mongo-data:
